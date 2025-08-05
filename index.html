@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dino Educacional</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: sans-serif;
+    }
+    body {
+      background: #f4f4f4;
+      text-align: center;
+    }
+    .game-area {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      background-color: #cceeff;
+      overflow: hidden;
+      border-bottom: 5px solid #444;
+    }
+    .dino {
+      position: absolute;
+      left: 50px;
+      bottom: 0;
+      font-size: 40px;
+    }
+    .obstacle {
+      position: absolute;
+      bottom: 0;
+      right: -40px;
+      font-size: 32px;
+      animation: slide 1.5s linear forwards;
+    }
+    @keyframes slide {
+      from { right: -40px; }
+      to { right: 100%; }
+    }
+    .dino.jump {
+      animation: leap 0.5s ease-out;
+    }
+    @keyframes leap {
+      0% { bottom: 0; }
+      50% { bottom: 100px; }
+      100% { bottom: 0; }
+    }
+    .info {
+      margin-top: 10px;
+      font-size: 18px;
+    }
+    .message-box {
+      margin-top: 20px;
+      font-size: 20px;
+      min-height: 60px;
+    }
+    .notification {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+      padding: 10px;
+      border-radius: 5px;
+    }
+    button {
+      margin-top: 12px;
+      padding: 8px 16px;
+      font-size: 16px;
+      background-color: #007bff;
+      border: none;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-area" id="stage">
+    <div class="dino" id="player">🦖</div>
+  </div>
+
+  <div class="info">
+    <span id="scoreboard">Pontos: 0</span> |
+    <span id="levelboard">Nível: 1</span>
+  </div>
+
+  <div class="message-box" id="feedback">Use espaço ou toque para pular!</div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const player = document.getElementById("player");
+    const scoreLabel = document.getElementById("scoreboard");
+    const levelLabel = document.getElementById("levelboard");
+    const feedback = document.getElementById("feedback");
+
+    const maxStages = 5;
+    const stageColors = ["#cceeff", "#ffe4cc", "#e0ffcc", "#f9ccff", "#d9d9ff"];
+    const stageMessages = [
+      "📘 Aprendi sobre os tipos de Jogos!",
+      "💻 Aprendi sobre o Computador!",
+      "🧠 Aprendi a criar um jogo com o Twine!",
+      "🚀 Aprendi sobre as metodologias Ágeis!",
+      "🖥️ Aprendi sobre os sistemas Operacionais!"
+    ];
+
+    let isJumping = false;
+    let score = 0;
+    let stageLevel = 1;
+    let isPlaying = true;
+
+    function updateUI() {
+      scoreLabel.textContent = `Pontos: ${score}`;
+      levelLabel.textContent = `Nível: ${stageLevel}`;
+    }
+
+    function triggerJump() {
+      if (isJumping) return;
+      isJumping = true;
+      player.classList.add("jump");
+      setTimeout(() => {
+        player.classList.remove("jump");
+        isJumping = false;
+      }, 500);
+    }
+
+    function spawnObstacle() {
+      if (!isPlaying) return;
+
+      const cactus = document.createElement("div");
+      cactus.classList.add("obstacle");
+      cactus.textContent = "🌵";
+      stage.appendChild(cactus);
+
+      const checkCollision = () => {
+        if (!document.body.contains(cactus)) return;
+
+        const playerRect = player.getBoundingClientRect();
+        const cactusRect = cactus.getBoundingClientRect();
+
+        const collided =
+          cactusRect.left < playerRect.right &&
+          cactusRect.right > playerRect.left &&
+          cactusRect.bottom > playerRect.top &&
+          !isJumping;
+
+        if (collided) {
+          gameOver();
+          cactus.remove();
+          return;
+        }
+
+        if (cactusRect.right <= 0) {
+          cactus.remove();
+          score++;
+          updateUI();
+          checkStageProgress();
+          setTimeout(spawnObstacle, 1000);
+        } else {
+          requestAnimationFrame(checkCollision);
+        }
+      };
+
+      requestAnimationFrame(checkCollision);
+    }
+
+    function checkStageProgress() {
+      const nextStage = Math.floor(score / 5) + 1;
+
+      if (nextStage > stageLevel && nextStage <= maxStages) {
+        stageLevel = nextStage;
+        stage.style.backgroundColor = stageColors[stageLevel - 1];
+        updateUI();
+        showLevelNotification(stageMessages[stageLevel - 2]);
+      }
+
+      if (stageLevel === maxStages && score >= maxStages * 5) {
+        winGame();
+      }
+    }
+
+    function showLevelNotification(text) {
+      feedback.innerHTML = `<div class="notification">${text}</div>`;
+      setTimeout(() => {
+        feedback.textContent = "Use espaço ou toque para pular!";
+      }, 3000);
+    }
+
+    function gameOver() {
+      isPlaying = false;
+      feedback.innerHTML = `💥 Você perdeu!<br><button onclick="location.reload()">Tentar novamente</button>`;
+    }
+
+    function winGame() {
+      isPlaying = false;
+      feedback.innerHTML = `
+        🏁 <strong>Parabéns!</strong><br>
+        Você concluiu todos os níveis!<br>
+        <strong>Palavra-chave:</strong> <em style="font-size: 24px; color: green;">Evolução</em>
+      `;
+    }
+
+    // Eventos de controle
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") triggerJump();
+    });
+
+    document.addEventListener("touchstart", triggerJump);
+
+    // Inicialização
+    updateUI();
+    setTimeout(spawnObstacle, 1000);
+  </script>
+</body>
+</html>
